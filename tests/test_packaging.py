@@ -143,6 +143,20 @@ class ProjectSettingsTest(unittest.TestCase):
                         os.access(script, os.X_OK), f"{relative} is not executable"
                     )
 
+    def test_run_skill_is_wired_up(self):
+        skill = ROOT / ".claude" / "skills" / "run-opossum"
+        manifest = skill / "SKILL.md"
+        self.assertTrue(manifest.is_file(), "no run skill for the CLI")
+        data = frontmatter(manifest)
+        self.assertEqual(data.get("name"), skill.name, "frontmatter name must match the directory")
+        self.assertTrue(data.get("description"))
+        driver = skill / "driver.py"
+        self.assertTrue(driver.is_file(), "the run skill points at no driver")
+        self.assertTrue(os.access(driver, os.X_OK), "driver.py is not executable")
+        self.assertIn(
+            "driver.py", manifest.read_text(encoding="utf-8"), "SKILL.md never mentions the driver"
+        )
+
     def test_verify_command_exists(self):
         command = ROOT / ".claude" / "commands" / "verify.md"
         self.assertTrue(command.is_file())
