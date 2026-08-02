@@ -1,0 +1,14 @@
+{
+  "name": "opossum",
+  "displayName": "opossum - awesome lists",
+  "version": "0.1.0",
+  "description": "Curate GitHub style awesome lists with Claude: add and remove entries, keep the table of contents in sync, format, lint and check links.",
+  "author": {
+    "name": "opossum contributors",
+    "url": "https://github.com/yamz8/opossum"
+  },
+  "homepage": "https://github.com/yamz8/opossum",
+  "repository": "https://github.com/yamz8/opossum",
+  "license": "MIT",
+  "keywords": ["awesome", "awesome-list", "markdown", "curation", "linter"]
+}

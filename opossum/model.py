@@ -30,6 +30,7 @@ class Entry:
     separator: str = DEFAULT_SEPARATOR
     raw_tail: str = ""
     bullet: str = "-"
+    gap: str = " "
     link_title: str = ""
     line: int = 0
 
@@ -41,7 +42,7 @@ class Entry:
     def render(self, bullet: str | None = None) -> str:
         bullet = bullet or self.bullet
         url = f'{self.url} "{self.link_title}"' if self.link_title else self.url
-        line = f"{self.indent}{bullet} [{self.name}]({url})"
+        line = f"{self.indent}{bullet}{self.gap}[{self.name}]({url})"
         if self.raw_tail:
             return line + self.raw_tail
         if self.description:

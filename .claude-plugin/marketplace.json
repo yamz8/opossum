@@ -1,0 +1,14 @@
+{
+  "name": "opossum",
+  "owner": {
+    "name": "opossum contributors",
+    "url": "https://github.com/yamz8/opossum"
+  },
+  "plugins": [
+    {
+      "name": "opossum",
+      "source": "./plugin",
+      "description": "Curate GitHub style awesome lists with Claude: add and remove entries, keep the table of contents in sync, format, lint and check links."
+    }
+  ]
+}

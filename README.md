@@ -128,6 +128,17 @@ Links are requested with `HEAD` and retried with `GET` for servers that reject
 it. Anchors, `mailto:` and relative links are skipped. Exits 1 if anything is
 broken.
 
+### Inspecting a list
+
+```sh
+opossum ls                       # entries grouped by section
+opossum ls --section Tools --urls
+opossum ls --json                # every entry with its section and description
+opossum stats                    # counts per section and top domains
+opossum stats --json
+opossum section list             # the section tree with entry counts
+```
+
 ### GitHub metadata
 
 `add --fetch` and `enrich` read repository descriptions from the GitHub API.
@@ -173,11 +184,55 @@ for issue in lint(doc):
     print(issue.format("README.md"))
 ```
 
+## Using opossum with Claude Code
+
+This repository is also a [Claude Code](https://claude.com/claude-code) plugin.
+Installing it teaches Claude to curate a list with the CLI instead of
+hand-editing markdown — picking the right section, writing conventional
+descriptions, keeping the ToC in sync, and linting before it calls the job done.
+
+```
+/plugin marketplace add yamz8/opossum
+/plugin install opossum@opossum
+```
+
+It adds an `awesome-list` skill that activates whenever you are working on a
+list, plus two commands:
+
+- `/opossum:awesome-add <url>` — add an entry, section and description worked out for you
+- `/opossum:awesome-check` — lint, format check and link check, reported back
+
 ## Development
 
 ```sh
-python -m unittest discover -s tests    # or: pytest
+python tools/check.py              # the gate: tests, invariants, fuzzing, CLI run
+python tools/check.py --fuzz 20000 # a longer sweep before a release
+python tools/check.py --network    # also verify against four real awesome lists
+python -m unittest discover        # just the fast suite (or: pytest)
 ```
+
+`tools/check.py` is what "it works" means here. Beyond the unit tests it
+enforces the invariants in `opossum/invariants.py` — round-trip fidelity, `fmt`
+idempotency, entry preservation, ToC stability, add/remove symmetry — against a
+corpus of awkward fixtures, thousands of generated documents, and optionally the
+real `sindresorhus/awesome`, `awesome-nodejs`, `awesome-python` and
+`awesome-go`.
+
+Document generation is seeded, so a fuzz failure reproduces exactly:
+
+```sh
+python -c "from tests.generator import document; print(document(885))"
+```
+
+You can also point the invariants at any list you care about, which is the
+fastest way to find out whether opossum will edit it safely:
+
+```sh
+python tools/check.py --file path/to/their/README.md
+```
+
+Contributors working with Claude Code get `CLAUDE.md`, a `/verify` command, and
+a hook that runs the suite after every Python edit.
 
 ## License
 

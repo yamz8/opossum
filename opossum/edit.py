@@ -29,12 +29,16 @@ def _target_list(section: Section) -> EntryList:
     if lists:
         return lists[-1]
     blocks = section.blocks
-    trailing = _strip_trailing_blanks(blocks)
+    _strip_trailing_blanks(blocks)
     if not blocks:
         blocks.append(Text([""]))
+    elif isinstance(blocks[-1], Text) and blocks[-1].lines:
+        blocks[-1].lines.append("")  # blank line between prose and the list
     new_list = EntryList([])
     blocks.append(new_list)
-    blocks.append(Text([""] * max(trailing, 1)))
+    # Exactly one blank line after the list, which prune_empty_lists gives
+    # back if the entry is removed again.
+    blocks.append(Text([""]))
     return new_list
 
 
@@ -137,9 +141,15 @@ def prune_empty_lists(doc: Document) -> None:
             after = blocks[i] if i < len(blocks) else None
             if isinstance(before, Text) and isinstance(after, Text):
                 lines = list(after.lines)
-                if before.lines and not before.lines[-1].strip():
-                    while lines and not lines[0].strip():
-                        lines.pop(0)
+                # The list sat between a blank line and a blank line; joining
+                # them keeps one, not two.
+                if (
+                    before.lines
+                    and not before.lines[-1].strip()
+                    and lines
+                    and not lines[0].strip()
+                ):
+                    lines.pop(0)
                 before.lines.extend(lines)
                 del blocks[i]
 
@@ -293,6 +303,7 @@ def normalize(doc: Document, sort: bool = False) -> None:
             else:
                 for entry in block.entries:
                     entry.bullet = "-"
+                    entry.gap = " "
                     entry.indent = "  " * entry.depth
                     entry.description = entry.description.rstrip()
                     if entry.description:

@@ -13,7 +13,7 @@ from pathlib import Path
 from .model import Document, Entry, EntryList, Section, Text
 
 HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t]*$")
-BULLET_RE = re.compile(r"^(?P<indent>[ \t]*)(?P<bullet>[-*+])[ \t]+(?P<rest>.*)$")
+BULLET_RE = re.compile(r"^(?P<indent>[ \t]*)(?P<bullet>[-*+])(?P<gap>[ \t]+)(?P<rest>.*)$")
 SEPARATOR_RE = re.compile(r"^([ \t]*[-–—:][ \t]+)(.*)$")
 FENCE_RE = re.compile(r"^[ \t]*(```|~~~)")
 
@@ -74,6 +74,7 @@ def parse_entry(line: str, lineno: int = 0) -> tuple[Entry, str] | None:
         url=url,
         indent=match.group("indent"),
         bullet=match.group("bullet"),
+        gap=match.group("gap"),
         link_title=link_title,
         line=lineno,
     )
