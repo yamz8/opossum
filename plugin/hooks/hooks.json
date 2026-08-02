@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/lint-list.sh",
+            "timeout": 60,
+            "statusMessage": "Linting the awesome list"
+          }
+        ]
+      }
+    ]
+  }
+}

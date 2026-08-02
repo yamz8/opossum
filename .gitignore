@@ -1,3 +1,7 @@
+# Personal Claude Code overrides, never shared with the team
+.claude/settings.local.json
+CLAUDE.local.md
+
 __pycache__/
 *.py[cod]
 *.egg-info/

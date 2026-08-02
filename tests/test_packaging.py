@@ -63,6 +63,35 @@ class PluginTest(unittest.TestCase):
                 "](../", body, f"{path.relative_to(ROOT)} references a file outside the plugin"
             )
 
+    def test_plugin_hooks_are_valid_and_executable(self):
+        hooks_file = ROOT / "plugin" / "hooks" / "hooks.json"
+        self.assertTrue(hooks_file.is_file(), "the plugin ships no hooks")
+        data = json.loads(hooks_file.read_text(encoding="utf-8"))
+        commands = [
+            hook["command"]
+            for groups in data["hooks"].values()
+            for group in groups
+            for hook in group["hooks"]
+        ]
+        self.assertTrue(commands)
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIn(
+                    "${CLAUDE_PLUGIN_ROOT}",
+                    command,
+                    "plugin hooks must resolve paths through CLAUDE_PLUGIN_ROOT",
+                )
+                relative = command.replace('"${CLAUDE_PLUGIN_ROOT}"/', "")
+                script = ROOT / "plugin" / relative
+                self.assertTrue(script.is_file(), f"{relative} is missing")
+                self.assertTrue(os.access(script, os.X_OK), f"{relative} is not executable")
+
+    def test_local_claude_files_are_gitignored(self):
+        ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        for name in (".claude/settings.local.json", "CLAUDE.local.md"):
+            with self.subTest(path=name):
+                self.assertIn(name, ignored, f"{name} would be committed")
+
     def test_skills_and_commands_have_descriptions(self):
         markdown = list((ROOT / "plugin" / "skills").rglob("SKILL.md"))
         markdown += list((ROOT / "plugin" / "commands").glob("*.md"))
@@ -97,18 +126,22 @@ class ProjectSettingsTest(unittest.TestCase):
     def test_settings_are_valid_json(self):
         json.loads(self.settings.read_text(encoding="utf-8"))
 
-    def test_the_edit_hook_points_at_an_executable_script(self):
+    def test_every_hook_points_at_an_executable_script(self):
         data = json.loads(self.settings.read_text(encoding="utf-8"))
-        hooks = data["hooks"]["PostToolUse"]
-        commands = [h["command"] for group in hooks for h in group["hooks"]]
-        self.assertTrue(commands)
-        for command in commands:
-            relative = command.replace('"$CLAUDE_PROJECT_DIR"/', "").replace(
-                "$CLAUDE_PROJECT_DIR/", ""
-            )
-            script = ROOT / relative
-            self.assertTrue(script.is_file(), f"{relative} is missing")
-            self.assertTrue(os.access(script, os.X_OK), f"{relative} is not executable")
+        events = data["hooks"]
+        self.assertIn("PostToolUse", events, "no hook runs the suite after an edit")
+        self.assertIn("Stop", events, "no hook gates the end of a turn on the check")
+        for event, groups in events.items():
+            for command in [h["command"] for group in groups for h in group["hooks"]]:
+                with self.subTest(event=event, command=command):
+                    relative = command.replace('"$CLAUDE_PROJECT_DIR"/', "").replace(
+                        "$CLAUDE_PROJECT_DIR/", ""
+                    )
+                    script = ROOT / relative
+                    self.assertTrue(script.is_file(), f"{relative} is missing")
+                    self.assertTrue(
+                        os.access(script, os.X_OK), f"{relative} is not executable"
+                    )
 
     def test_verify_command_exists(self):
         command = ROOT / ".claude" / "commands" / "verify.md"

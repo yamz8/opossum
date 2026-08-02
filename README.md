@@ -202,6 +202,11 @@ list, plus two commands:
 - `/opossum:awesome-add <url>` — add an entry, section and description worked out for you
 - `/opossum:awesome-check` — lint, format check and link check, reported back
 
+It also installs a hook that lints the list whenever a markdown file that looks
+like an awesome list is edited, so a dead anchor or duplicate link is caught the
+moment it appears rather than at review time. Only lint *errors* block; warnings
+stay quiet.
+
 ## Development
 
 ```sh
@@ -232,7 +237,8 @@ python tools/check.py --file path/to/their/README.md
 ```
 
 Contributors working with Claude Code get `CLAUDE.md`, a `/verify` command, and
-a hook that runs the suite after every Python edit.
+two hooks: the fast suite runs after every Python edit, and the gate above must
+pass before a turn can end while there is uncommitted work in the code.
 
 ## License
 
