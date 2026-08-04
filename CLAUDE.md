@@ -67,3 +67,6 @@ adding a unit test.**
   into `error: ...` on stderr with exit code 2.
 - Update `README.md` when you add or change a command — a test enforces that
   every subcommand appears in both the README and the plugin skill.
+- The version lives in three files (`opossum/__init__.py`, `pyproject.toml`,
+  `plugin/.claude-plugin/plugin.json`) and must match the newest `CHANGELOG.md`
+  entry; tests enforce all four. Releases are tag-driven — see `RELEASING.md`.

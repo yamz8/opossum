@@ -240,6 +240,10 @@ Contributors working with Claude Code get `CLAUDE.md`, a `/verify` command, and
 two hooks: the fast suite runs after every Python edit, and the gate above must
 pass before a turn can end while there is uncommitted work in the code.
 
+Releases are cut by pushing a `vX.Y.Z` tag, which runs the gate, checks the tag
+against the package version and publishes to PyPI. See `RELEASING.md` for the
+procedure and `CHANGELOG.md` for what has shipped.
+
 ## License
 
 MIT

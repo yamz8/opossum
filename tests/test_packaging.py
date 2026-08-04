@@ -6,6 +6,7 @@ notice if a rename quietly broke one of them.
 
 import json
 import os
+import re
 import unittest
 from pathlib import Path
 
@@ -92,6 +93,18 @@ class PluginTest(unittest.TestCase):
             with self.subTest(path=name):
                 self.assertIn(name, ignored, f"{name} would be committed")
 
+    def test_skills_are_named_after_their_directory(self):
+        """Claude Code invokes a skill by name, not by path."""
+        skills = list((ROOT / "plugin" / "skills").rglob("SKILL.md"))
+        self.assertTrue(skills)
+        for path in skills:
+            with self.subTest(skill=path.parent.name):
+                self.assertEqual(
+                    frontmatter(path).get("name"),
+                    path.parent.name,
+                    f"{path.relative_to(ROOT)} declares a name its directory does not match",
+                )
+
     def test_skills_and_commands_have_descriptions(self):
         markdown = list((ROOT / "plugin" / "skills").rglob("SKILL.md"))
         markdown += list((ROOT / "plugin" / "commands").glob("*.md"))
@@ -118,6 +131,41 @@ class PluginTest(unittest.TestCase):
                     f"opossum {name}" in skill,
                     f"the skill never shows 'opossum {name}'",
                 )
+
+
+class VersionTest(unittest.TestCase):
+    """The version is written down in four places and PyPI forgives none of them.
+
+    A published version can never be reused, so a mismatch discovered after a
+    release costs a version number.  These fail in the suite instead.
+    """
+
+    def version(self) -> str:
+        from opossum import __version__
+
+        return __version__
+
+    def test_pyproject_matches_the_package(self):
+        body = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        match = re.search(r'(?m)^version\s*=\s*"([^"]+)"', body)
+        self.assertIsNotNone(match, "pyproject.toml declares no version")
+        self.assertEqual(match.group(1), self.version())
+
+    def test_changelog_documents_the_current_version(self):
+        body = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        released = re.findall(r"(?m)^## \[(\d+\.\d+\.\d+)\]", body)
+        self.assertTrue(released, "CHANGELOG.md records no released version")
+        self.assertEqual(
+            released[0],
+            self.version(),
+            "the newest changelog entry is not the version being shipped",
+        )
+
+    def test_the_release_workflow_gates_on_the_tag(self):
+        """The tag is the only input to a release, so it has to be checked."""
+        workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        self.assertIn("__version__", workflow, "nothing compares the tag to the package")
+        self.assertIn("tools/check.py", workflow, "a release could skip the gate")
 
 
 class ProjectSettingsTest(unittest.TestCase):

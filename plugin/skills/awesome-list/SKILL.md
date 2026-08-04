@@ -1,4 +1,5 @@
 ---
+name: awesome-list
 description: Edit and maintain a GitHub style awesome list (a README with "# Awesome X", a "> description" and a "## Contents" table of contents) using the opossum CLI instead of hand-editing markdown. Use when adding, removing or reordering entries or sections, when the table of contents needs updating, when checking a list for dead links or convention violations, when reviewing a pull request that adds entries, or when starting a new awesome list. Triggers on "awesome list", "add this to the list", "curate", "awesome-lint", "table of contents", "opossum".
 ---
 

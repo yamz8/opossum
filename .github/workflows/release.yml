@@ -1,0 +1,103 @@
+name: release
+
+# Publishing is driven entirely by the tag. Tagging v0.1.0 builds, verifies and
+# publishes 0.1.0 — there is nothing to run by hand, and nothing to get wrong
+# between the tag and what lands on PyPI.
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  # Never publish something the gate has not passed. This duplicates the ci
+  # workflow on purpose: a tag can point at any commit, including one that
+  # never went through a pull request.
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Run the full verification gate
+        run: python tools/check.py --fuzz 20000
+
+  build:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      # A tag that disagrees with the package is the one mistake that cannot be
+      # undone after publishing, since PyPI will not let a version be reused.
+      - name: Check the tag matches the package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(python -c 'import opossum; print(opossum.__version__)')"
+          if [ "$tag" != "$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match __version__ $version" >&2
+            exit 1
+          fi
+          echo "releasing $version"
+
+      - name: Build the sdist and wheel
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          twine check --strict dist/*
+
+      # Install the built wheel somewhere clean and run the CLI, so a packaging
+      # mistake (a missing module, a broken entry point) fails here rather than
+      # for the first person who installs it.
+      - name: Install the wheel and run it
+        run: |
+          python -m venv /tmp/fresh
+          /tmp/fresh/bin/pip install dist/*.whl
+          /tmp/fresh/bin/opossum --version
+          mkdir -p /tmp/release-list && cd /tmp/release-list
+          /tmp/fresh/bin/opossum init "Awesome Possums" --description "Everything about possums."
+          /tmp/fresh/bin/opossum lint --strict
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    # Trusted publishing: PyPI verifies this workflow's OIDC identity, so there
+    # is no API token in the repository's secrets. Configure the publisher once
+    # at https://pypi.org/manage/account/publishing/ — see RELEASING.md.
+    environment:
+      name: pypi
+      url: https://pypi.org/p/opossum-awesome
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@v1.14.2
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "$GITHUB_REF_NAME" \
+            --notes "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md)."
